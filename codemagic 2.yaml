@@ -1,0 +1,22 @@
+workflows:
+  geode-ios:
+    name: Geode iOS
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: 16.4
+    scripts:
+      - name: Build mod
+        script: |
+          set -e
+          brew install geode-sdk/geode/geode-cli
+          which cmake || brew install cmake
+          git clone --branch v6.1.0 https://github.com/geode-sdk/geode "$HOME/geode-sdk"
+          export GEODE_SDK="$HOME/geode-sdk"
+          mkdir -p "$HOME/gd-profile/geode/mods"
+          geode profile add --name ci "$HOME/gd-profile/GeometryDash.exe" win
+          geode sdk install-binaries --platform ios
+          cmake -B build -DCMAKE_SYSTEM_NAME=iOS -DGEODE_TARGET_PLATFORM=iOS -DCMAKE_OSX_SYSROOT="$(xcrun --sdk iphoneos --show-sdk-path)" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DGEODE_DONT_INSTALL_MODS=ON
+          cmake --build build --parallel
+    artifacts:
+      - build/**/*.geode
